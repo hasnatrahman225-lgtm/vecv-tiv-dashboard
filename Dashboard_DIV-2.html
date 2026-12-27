@@ -522,33 +522,33 @@ window.PRELOADED_DATA = [{"RML FY": "22-23", "MONTH": "JUL", "DISTRICT": "SATKHI
 
     <div class="max-w-[1400px] mx-auto">
         <!-- Header -->
-        <div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl p-6 sm:p-8 shadow-xl mb-8 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 relative overflow-hidden">
+        <div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-xl py-2.5 px-4 sm:py-3 sm:px-5 shadow-lg mb-3 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-2 relative overflow-hidden">
             <!-- Decorative circle -->
-            <div class="absolute top-0 right-1/4 w-64 h-64 bg-white opacity-5 rounded-full blur-3xl transform -translate-y-1/2"></div>
+            <div class="absolute top-0 right-1/4 w-48 h-48 bg-white opacity-5 rounded-full blur-3xl transform -translate-y-1/2"></div>
             
-            <div class="z-10">
-                <div class="flex flex-wrap items-center gap-3">
-                    <h1 id="headerTitle" class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Dynamic TIV Sales Dashboard</h1>
-                    <span id="divisionBadge" class="hidden px-3.5 py-1 bg-amber-400 text-amber-950 rounded-full text-xs font-black uppercase tracking-wider shadow-md"></span>
+            <div class="z-10 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <div class="flex items-center gap-2">
+                    <h1 id="headerTitle" class="text-lg sm:text-xl font-extrabold text-white tracking-tight">Dynamic TIV Sales Dashboard</h1>
+                    <span id="divisionBadge" class="hidden px-2.5 py-0.5 bg-amber-400 text-amber-950 rounded-full text-[10px] font-black uppercase tracking-wider shadow-sm"></span>
                 </div>
-                <p id="headerSubtitle" class="text-blue-100 mt-2 font-medium">Upload your Excel data, filter dynamically, and create your own widgets!</p>
-                <div id="dataStatusBadge" class="hidden mt-3 inline-flex items-center gap-2 px-3 py-1.5 bg-black/25 backdrop-blur-md rounded-xl text-xs text-blue-100 border border-white/15 shadow-sm">
-                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <p id="headerSubtitle" class="text-blue-100 text-xs font-medium hidden sm:inline-block">• Upload Excel &amp; filter dynamically</p>
+                <div id="dataStatusBadge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 bg-black/25 backdrop-blur-md rounded-lg text-[11px] text-blue-100 border border-white/15 shadow-sm">
+                    <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                     <span id="dataStatusText" class="font-medium">Active Data</span>
-                    <button id="btnClearData" onclick="clearCurrentData()" class="ml-2 text-rose-300 hover:text-rose-100 underline text-[11px] font-semibold" title="Clear saved data from browser">Clear Data</button>
+                    <button id="btnClearData" onclick="clearCurrentData()" class="ml-1.5 text-rose-300 hover:text-rose-100 underline text-[10px] font-semibold" title="Clear saved data from browser">Clear</button>
                 </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2.5 z-10 w-full lg:w-auto">
-                <button onclick="toggleGlobalSettings()" class="bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/20 font-bold py-2.5 px-4 rounded-xl shadow-lg transition-all text-xs sm:text-sm flex items-center gap-1.5">
+            <div class="flex flex-wrap items-center gap-2 z-10 w-full lg:w-auto shrink-0">
+                <button onclick="toggleGlobalSettings()" class="bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/20 font-bold py-1.5 px-3 rounded-lg shadow transition-all text-xs flex items-center gap-1">
                     ⚙️ Settings
                 </button>
-                <button id="btnPublishLive" onclick="openPublishLiveModal()" class="hidden bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg transition-all text-xs sm:text-sm flex items-center gap-1.5 hover:scale-105 transform" title="Sync uploaded data to all division live links on GitHub">
+                <button id="btnPublishLive" onclick="openPublishLiveModal()" class="hidden bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-1.5 px-3 rounded-lg shadow transition-all text-xs flex items-center gap-1 hover:scale-105 transform" title="Sync uploaded data to all division live links on GitHub">
                     <span>☁️</span> Publish All Links
                 </button>
-                <button id="btnExportDivisions" onclick="toggleDivisionExportModal()" class="hidden bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg transition-all text-xs sm:text-sm flex items-center gap-1.5 hover:scale-105 transform">
+                <button id="btnExportDivisions" onclick="toggleDivisionExportModal()" class="hidden bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-1.5 px-3 rounded-lg shadow transition-all text-xs flex items-center gap-1 hover:scale-105 transform">
                     <span>📦</span> Export Divisions
                 </button>
-                <label id="uploadBtnLabel" for="excelUpload" class="cursor-pointer bg-white text-blue-700 hover:bg-gray-50 font-bold py-2.5 px-5 rounded-xl shadow-lg transition-all inline-block text-center hover:scale-105 transform text-xs sm:text-sm">
+                <label id="uploadBtnLabel" for="excelUpload" class="cursor-pointer bg-white text-blue-700 hover:bg-gray-50 font-bold py-1.5 px-3.5 rounded-lg shadow transition-all inline-flex items-center text-center hover:scale-105 transform text-xs">
                     📁 Upload Excel File
                 </label>
                 <input type="file" id="excelUpload" accept=".xlsx, .xls" class="hidden">
@@ -2219,7 +2219,11 @@ HOW TO SHARE:
             return null;
         }
 
-        window.openPublishLiveModal = function() {
+        window.openPublishLiveModal = async function() {
+            if (rawData && rawData.length > 0) {
+                const ok = await tryLocalAutoSyncBridge(rawData, window.CURRENT_UPLOADED_FILE_NAME || 'National_Uploaded.xlsx');
+                if (ok) return;
+            }
             const modal = document.getElementById('publishLiveModal');
             const input = document.getElementById('ghTokenInput');
             const status = document.getElementById('publishLiveStatus');
@@ -2456,6 +2460,7 @@ HOW TO SHARE:
                 const embeddedTime = window.EMBEDDED_UPDATED_AT ? new Date(window.EMBEDDED_UPDATED_AT).getTime() : 0;
 
                 if (saved && saved.rawData && saved.rawData.length > 0 && savedTime >= liveTime && (!embeddedTime || isNaN(embeddedTime) || savedTime >= embeddedTime)) {
+                    window.CURRENT_UPLOADED_FILE_NAME = saved.fileName;
                     loadDataset(saved.rawData, saved.fileName, saved.savedAt, false);
                     return;
                 }
