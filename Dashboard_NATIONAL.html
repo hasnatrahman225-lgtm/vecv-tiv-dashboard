@@ -2277,13 +2277,72 @@ HOW TO SHARE:
             }
         }
 
+        function showAutoSyncToast(msg, type = 'info') {
+            let toast = document.getElementById('autoSyncToast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'autoSyncToast';
+                toast.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:100001;padding:12px 18px;border-radius:12px;font-size:13px;font-weight:700;box-shadow:0 10px 25px rgba(0,0,0,0.2);transition:all 0.3s ease;max-width:380px;';
+                document.body.appendChild(toast);
+            }
+            if (type === 'success') {
+                toast.style.background = '#065f46';
+                toast.style.color = '#ffffff';
+            } else if (type === 'error') {
+                toast.style.background = '#991b1b';
+                toast.style.color = '#ffffff';
+            } else {
+                toast.style.background = '#312e81';
+                toast.style.color = '#ffffff';
+            }
+            toast.textContent = msg;
+            toast.style.display = 'block';
+            if (type === 'success') {
+                setTimeout(() => { toast.style.display = 'none'; }, 6000);
+            }
+        }
+
+        async function tryLocalAutoSyncBridge(dataRows, fileName) {
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 2000);
+                const health = await fetch('http://127.0.0.1:8765/health', { signal: controller.signal });
+                clearTimeout(timer);
+                if (!health.ok) return false;
+
+                showAutoSyncToast('⏳ সবগুলো ডিভিশন লিংকে (National, DIV-1, DIV-2, DIV-3, COCO) অটোমেটিক আপলোড হচ্ছে...', 'info');
+                const resp = await fetch('http://127.0.0.1:8765/publish', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ fileName, data: dataRows })
+                });
+                if (!resp.ok) return false;
+                const res = await resp.json();
+                if (res && res.ok) {
+                    showAutoSyncToast('✅ অটো-আপলোড সম্পন্ন! সবগুলো লিংকে ৩০ সেকেন্ডের মধ্যে নতুন ডেটা লাইভ দেখা যাবে।', 'success');
+                    const modal = document.getElementById('publishLiveModal');
+                    if (modal) modal.classList.add('hidden');
+                    return true;
+                }
+            } catch (e) {
+                console.log('Local auto-sync bridge not active:', e.message);
+            }
+            return false;
+        }
+
         async function publishAllDivisionsToGitHub(dataRows, fileName, silentIfNoToken = true) {
+            if (!dataRows || dataRows.length === 0) return false;
+
+            // 1. Try local silent auto-sync bridge (zero-click, no token needed)
+            const localOk = await tryLocalAutoSyncBridge(dataRows, fileName);
+            if (localOk) return true;
+
+            // 2. Fallback: GitHub token in localStorage (when used from another PC)
             const token = localStorage.getItem('VECV_GH_TOKEN');
             if (!token) {
                 if (!silentIfNoToken) openPublishLiveModal();
                 return false;
             }
-            if (!dataRows || dataRows.length === 0) return false;
 
             const modal = document.getElementById('publishLiveModal');
             const statusEl = document.getElementById('publishLiveStatus');
@@ -2307,10 +2366,8 @@ HOW TO SHARE:
                     }
                 });
 
-                // 1. Push National
                 await pushJsonToGitHub(token, 'data_NATIONAL.json', { updatedAt: nowIso, fileName, data: dataRows }, `Live update National (${fileName})`);
 
-                // 2. Push each Division
                 const divNames = Object.keys(divGroups).sort();
                 for (let i = 0; i < divNames.length; i++) {
                     const divName = divNames[i];
