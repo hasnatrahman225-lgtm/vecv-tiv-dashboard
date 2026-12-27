@@ -513,7 +513,7 @@
     <script src="data.js"></script>
 <script id="embeddedDataScript">
 window.EMBEDDED_DATA = [];
-window.EMBEDDED_UPDATED_AT = '2026-12-27 17:31:55';
+window.EMBEDDED_UPDATED_AT = '2026-12-27 17:32:02';
 window.EMBEDDED_FILE_NAME = 'All commercial 22-26.xlsx';
 </script>
 </head>
@@ -1228,11 +1228,12 @@ window.EMBEDDED_FILE_NAME = 'All commercial 22-26.xlsx';
                     // Load dataset into dashboard
                     loadDataset(parsedData, file.name, new Date().toISOString(), false);
 
-                    // Auto-publish to all live division links if GitHub token is configured (or prompt on National)
+                    // Auto-publish to all live division links silently (never popup token modal automatically)
                     if (!window.PRELOADED_DIVISION) {
                         const published = await publishAllDivisionsToGitHub(parsedData, file.name, true);
-                        if (!published && window.location.protocol.startsWith('http')) {
-                            openPublishLiveModal();
+                        if (!published) {
+                            showAutoSyncToast('ℹ️ ডেটা লোকালি লোড হয়েছে। সব লিংকে পাঠাতে পিসির Dashboard.html থেকে আপলোড করুন অথবা টোকেন সেট করুন।', 'info');
+                            setTimeout(() => { const t = document.getElementById('autoSyncToast'); if (t) t.style.display = 'none'; }, 7000);
                         }
                     }
 
@@ -2306,29 +2307,32 @@ HOW TO SHARE:
         }
 
         async function tryLocalAutoSyncBridge(dataRows, fileName) {
-            try {
-                const controller = new AbortController();
-                const timer = setTimeout(() => controller.abort(), 2000);
-                const health = await fetch('http://127.0.0.1:8765/health', { signal: controller.signal });
-                clearTimeout(timer);
-                if (!health.ok) return false;
+            const endpoints = ['http://localhost:8765', 'http://127.0.0.1:8765'];
+            for (const base of endpoints) {
+                try {
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 4000);
+                    const health = await fetch(`${base}/health`, { signal: controller.signal });
+                    clearTimeout(timer);
+                    if (!health.ok) continue;
 
-                showAutoSyncToast('⏳ সবগুলো ডিভিশন লিংকে (National, DIV-1, DIV-2, DIV-3, COCO) অটোমেটিক আপলোড হচ্ছে...', 'info');
-                const resp = await fetch('http://127.0.0.1:8765/publish', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ fileName, data: dataRows })
-                });
-                if (!resp.ok) return false;
-                const res = await resp.json();
-                if (res && res.ok) {
-                    showAutoSyncToast('✅ অটো-আপলোড সম্পন্ন! সবগুলো লিংকে ৩০ সেকেন্ডের মধ্যে নতুন ডেটা লাইভ দেখা যাবে।', 'success');
-                    const modal = document.getElementById('publishLiveModal');
-                    if (modal) modal.classList.add('hidden');
-                    return true;
+                    showAutoSyncToast('⏳ সবগুলো ডিভিশন লিংকে (National, DIV-1, DIV-2, DIV-3, COCO) অটোমেটিক আপলোড হচ্ছে...', 'info');
+                    const resp = await fetch(`${base}/publish`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ fileName, data: dataRows })
+                    });
+                    if (!resp.ok) continue;
+                    const res = await resp.json();
+                    if (res && res.ok) {
+                        showAutoSyncToast('✅ অটো-আপলোড সম্পন্ন! সবগুলো লিংকে ৩০ সেকেন্ডের মধ্যে নতুন ডেটা লাইভ দেখা যাবে।', 'success');
+                        const modal = document.getElementById('publishLiveModal');
+                        if (modal) modal.classList.add('hidden');
+                        return true;
+                    }
+                } catch (e) {
+                    console.log(`Local auto-sync bridge (${base}) not reachable:`, e.message);
                 }
-            } catch (e) {
-                console.log('Local auto-sync bridge not active:', e.message);
             }
             return false;
         }
