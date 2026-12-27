@@ -542,6 +542,9 @@ window.PRELOADED_DATA = [{"RML FY": "22-23", "MONTH": "JUL", "DISTRICT": "MYMENS
                 <button onclick="toggleGlobalSettings()" class="bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/20 font-bold py-2.5 px-4 rounded-xl shadow-lg transition-all text-xs sm:text-sm flex items-center gap-1.5">
                     ⚙️ Settings
                 </button>
+                <button id="btnPublishLive" onclick="openPublishLiveModal()" class="hidden bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg transition-all text-xs sm:text-sm flex items-center gap-1.5 hover:scale-105 transform" title="Sync uploaded data to all division live links on GitHub">
+                    <span>☁️</span> Publish All Links
+                </button>
                 <button id="btnExportDivisions" onclick="toggleDivisionExportModal()" class="hidden bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg transition-all text-xs sm:text-sm flex items-center gap-1.5 hover:scale-105 transform">
                     <span>📦</span> Export Divisions
                 </button>
@@ -549,6 +552,28 @@ window.PRELOADED_DATA = [{"RML FY": "22-23", "MONTH": "JUL", "DISTRICT": "MYMENS
                     📁 Upload Excel File
                 </label>
                 <input type="file" id="excelUpload" accept=".xlsx, .xls" class="hidden">
+            </div>
+        </div>
+
+        <!-- Global Settings Modal -->
+                <!-- Publish Live to GitHub Modal -->
+        <div id="publishLiveModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-[100000] flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-indigo-100">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="text-lg font-extrabold text-gray-800 flex items-center gap-2"><span>☁️</span> Publish All Live Links</h3>
+                    <button onclick="document.getElementById('publishLiveModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-700 font-bold text-xl">×</button>
+                </div>
+                <p class="text-xs text-gray-600 mb-3">এখানে আপনার বর্তমান আপলোড করা ডেটা গিটহাবের সব ডিভিশন লিংকে (National, DIV-1, DIV-2, DIV-3, COCO) একসাথে পাবলিশ হবে।</p>
+                <div class="mb-3">
+                    <label class="block text-xs font-bold text-gray-700 mb-1">GitHub Personal Access Token (শুধু আপনার ব্রাউজারে সেভ থাকবে):</label>
+                    <input type="password" id="ghTokenInput" placeholder="ghp_... অথবা gho_..." class="w-full text-xs border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500">
+                    <p class="text-[11px] text-gray-500 mt-1">একবার সেভ করলে পরবর্তীতে Excel আপলোড করলেই সব লিংক অটোমেটিক আপডেট হবে।</p>
+                </div>
+                <div id="publishLiveStatus" class="hidden text-xs p-3 rounded-lg bg-indigo-50 text-indigo-800 mb-3 font-medium"></div>
+                <div class="flex justify-end gap-2">
+                    <button onclick="document.getElementById('publishLiveModal').classList.add('hidden')" class="px-4 py-2 text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg">Close</button>
+                    <button id="btnConfirmPublish" onclick="saveTokenAndPublish()" class="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow">🚀 Publish Now</button>
+                </div>
             </div>
         </div>
 
@@ -1070,6 +1095,8 @@ window.PRELOADED_DATA = [{"RML FY": "22-23", "MONTH": "JUL", "DISTRICT": "MYMENS
             
             const btnExport = document.getElementById('btnExportDivisions');
             if (btnExport) btnExport.classList.add('hidden');
+                const btnPub = document.getElementById('btnPublishLive');
+                if (btnPub) btnPub.classList.add('hidden');
             
             const uploadLabel = document.getElementById('uploadBtnLabel');
             if (uploadLabel) uploadLabel.innerHTML = '📁 Upload Excel File';
@@ -1119,6 +1146,8 @@ window.PRELOADED_DATA = [{"RML FY": "22-23", "MONTH": "JUL", "DISTRICT": "MYMENS
                 if (divisionBadge) divisionBadge.classList.add('hidden');
                 if (headerSubtitle) headerSubtitle.textContent = "National master view. All divisions included.";
                 if (btnExport) btnExport.classList.remove('hidden');
+                const btnPub = document.getElementById('btnPublishLive');
+                if (btnPub) btnPub.classList.remove('hidden');
                 if (statusBadge) {
                     statusBadge.classList.remove('hidden');
                     if (clearBtn) clearBtn.classList.add('hidden');
@@ -1131,6 +1160,8 @@ window.PRELOADED_DATA = [{"RML FY": "22-23", "MONTH": "JUL", "DISTRICT": "MYMENS
                 if (divisionBadge) divisionBadge.classList.add('hidden');
                 if (headerSubtitle) headerSubtitle.textContent = "Upload your Excel data, filter dynamically, and create your own widgets!";
                 if (btnExport) btnExport.classList.remove('hidden');
+                const btnPub = document.getElementById('btnPublishLive');
+                if (btnPub) btnPub.classList.remove('hidden');
                 if (uploadLabel) uploadLabel.innerHTML = '🔄 Update Excel Data';
                 if (statusBadge) {
                     statusBadge.classList.remove('hidden');
@@ -1194,8 +1225,17 @@ window.PRELOADED_DATA = [{"RML FY": "22-23", "MONTH": "JUL", "DISTRICT": "MYMENS
                         console.warn("Could not save uploaded data to IndexedDB.");
                     }
 
+                    window.CURRENT_UPLOADED_FILE_NAME = file.name;
                     // Load dataset into dashboard
                     loadDataset(parsedData, file.name, new Date().toISOString(), false);
+
+                    // Auto-publish to all live division links if GitHub token is configured (or prompt on National)
+                    if (!window.PRELOADED_DIVISION) {
+                        const published = await publishAllDivisionsToGitHub(parsedData, file.name, true);
+                        if (!published && window.location.protocol.startsWith('http')) {
+                            openPublishLiveModal();
+                        }
+                    }
 
                 } catch(error) {
                     alert("Error parsing the excel file. Make sure you selected the correct file.");
@@ -2150,6 +2190,159 @@ HOW TO SHARE:
             
             activeWidgets.forEach(w => renderWidget(w.id));
         }
+        
+        // ==========================================
+        // LIVE JSON FETCH & GITHUB AUTO-PUBLISH
+        // ==========================================
+        const GH_OWNER = 'hasnatrahman225-lgtm';
+        const GH_REPO = 'vecv-tiv-dashboard';
+        const GH_BRANCH = 'main';
+        const EXCLUDED_DIVS = new Set(['', 'UNKNOWN', 'T']);
+
+        async function fetchLiveJsonForCurrentView() {
+            if (!window.location.protocol.startsWith('http')) return null;
+            try {
+                let jsonFile = 'data_NATIONAL.json';
+                if (window.PRELOADED_DIVISION) {
+                    const safeDiv = String(window.PRELOADED_DIVISION).trim().toUpperCase().replace(/[\s/]/g, '_');
+                    jsonFile = `data_${safeDiv}.json`;
+                }
+                const resp = await fetch(`./${jsonFile}?t=${Date.now()}`, { cache: 'no-store' });
+                if (!resp.ok) return null;
+                const payload = await resp.json();
+                if (payload && Array.isArray(payload.data) && payload.data.length > 0) {
+                    return payload;
+                }
+            } catch (e) {
+                console.warn('Live JSON fetch skipped/failed:', e);
+            }
+            return null;
+        }
+
+        window.openPublishLiveModal = function() {
+            const modal = document.getElementById('publishLiveModal');
+            const input = document.getElementById('ghTokenInput');
+            const status = document.getElementById('publishLiveStatus');
+            if (input) input.value = localStorage.getItem('VECV_GH_TOKEN') || '';
+            if (status) { status.classList.add('hidden'); status.textContent = ''; }
+            if (modal) modal.classList.remove('hidden');
+        };
+
+        window.saveTokenAndPublish = async function() {
+            const input = document.getElementById('ghTokenInput');
+            const token = input ? input.value.trim() : '';
+            if (!token) {
+                alert('অনুগ্রহ করে আপনার GitHub Token দিন।');
+                return;
+            }
+            localStorage.setItem('VECV_GH_TOKEN', token);
+            await publishAllDivisionsToGitHub(rawData, window.CURRENT_UPLOADED_FILE_NAME || 'Uploaded_Excel.xlsx', false);
+        };
+
+        async function pushJsonToGitHub(token, remotePath, jsonObj, commitMsg) {
+            const contentStr = JSON.stringify(jsonObj);
+            const bytes = new TextEncoder().encode(contentStr);
+            let binary = '';
+            const chunkSize = 0x8000;
+            for (let i = 0; i < bytes.length; i += chunkSize) {
+                binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+            }
+            const b64 = btoa(binary);
+
+            const apiUrl = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${remotePath}`;
+            let sha = null;
+            const getRes = await fetch(`${apiUrl}?ref=${GH_BRANCH}`, {
+                headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json' }
+            });
+            if (getRes.ok) {
+                const meta = await getRes.json();
+                sha = meta.sha;
+            }
+
+            const body = { message: commitMsg, content: b64, branch: GH_BRANCH };
+            if (sha) body.sha = sha;
+
+            const putRes = await fetch(apiUrl, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Accept': 'application/vnd.github+json',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(body)
+            });
+            if (!putRes.ok) {
+                const errTxt = await putRes.text();
+                throw new Error(`${remotePath}: ${putRes.status} ${errTxt}`);
+            }
+        }
+
+        async function publishAllDivisionsToGitHub(dataRows, fileName, silentIfNoToken = true) {
+            const token = localStorage.getItem('VECV_GH_TOKEN');
+            if (!token) {
+                if (!silentIfNoToken) openPublishLiveModal();
+                return false;
+            }
+            if (!dataRows || dataRows.length === 0) return false;
+
+            const modal = document.getElementById('publishLiveModal');
+            const statusEl = document.getElementById('publishLiveStatus');
+            const btn = document.getElementById('btnConfirmPublish');
+            if (modal) modal.classList.remove('hidden');
+            if (btn) { btn.disabled = true; btn.textContent = '⏳ Publishing...'; }
+            if (statusEl) {
+                statusEl.classList.remove('hidden', 'bg-red-50', 'text-red-800', 'bg-emerald-50', 'text-emerald-800');
+                statusEl.classList.add('bg-indigo-50', 'text-indigo-800');
+                statusEl.textContent = 'সবগুলো ডিভিশন লিংকে ডেটা পাঠানো হচ্ছে...';
+            }
+
+            try {
+                const nowIso = new Date().toISOString();
+                const divGroups = {};
+                dataRows.forEach(r => {
+                    const d = String(r['DIV'] || 'UNKNOWN').trim().toUpperCase();
+                    if (!EXCLUDED_DIVS.has(d)) {
+                        if (!divGroups[d]) divGroups[d] = [];
+                        divGroups[d].push(r);
+                    }
+                });
+
+                // 1. Push National
+                await pushJsonToGitHub(token, 'data_NATIONAL.json', { updatedAt: nowIso, fileName, data: dataRows }, `Live update National (${fileName})`);
+
+                // 2. Push each Division
+                const divNames = Object.keys(divGroups).sort();
+                for (let i = 0; i < divNames.length; i++) {
+                    const divName = divNames[i];
+                    const safeDiv = divName.replace(/[\s/]/g, '_');
+                    if (statusEl) statusEl.textContent = `আপলোড হচ্ছে: ${divName} (${i + 1}/${divNames.length})...`;
+                    await pushJsonToGitHub(
+                        token,
+                        `data_${safeDiv}.json`,
+                        { updatedAt: nowIso, fileName, division: divName, data: divGroups[divName] },
+                        `Live update ${divName} (${fileName})`
+                    );
+                }
+
+                if (statusEl) {
+                    statusEl.classList.remove('bg-indigo-50', 'text-indigo-800');
+                    statusEl.classList.add('bg-emerald-50', 'text-emerald-800');
+                    statusEl.innerHTML = '✅ সফলভাবে সবগুলো লিংক (National, DIV-1, DIV-2, DIV-3, COCO) আপডেট হয়েছে! ৩০ সেকেন্ডের মধ্যে সব লিংকে নতুন ডেটা দেখা যাবে।';
+                }
+                return true;
+            } catch (err) {
+                console.error('GitHub publish error:', err);
+                if (statusEl) {
+                    statusEl.classList.remove('bg-indigo-50', 'text-indigo-800');
+                    statusEl.classList.add('bg-red-50', 'text-red-800');
+                    statusEl.textContent = '❌ পাবলিশ করতে সমস্যা হয়েছে: ' + err.message;
+                }
+                return false;
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = '🚀 Publish Now'; }
+            }
+        }
+
         // Initialize Drag-and-Drop and Auto-Load Dataset
         document.addEventListener('DOMContentLoaded', async () => {
             // 1. Capture pristine base template for standalone file exports
@@ -2185,21 +2378,33 @@ HOW TO SHARE:
                 });
             }
 
-            // 3. Check Browser IndexedDB for User-Uploaded Data FIRST (unless locked to a specific Division file)
-            if (!window.PRELOADED_DIVISION) {
+            // 3. Check Live JSON (when hosted on GitHub Pages) & Browser IndexedDB
+            const liveJson = await fetchLiveJsonForCurrentView();
+            if (window.PRELOADED_DIVISION) {
+                // Division-locked view: prefer live division JSON from GitHub Pages if available
+                if (liveJson && liveJson.data && liveJson.data.length > 0) {
+                    loadDataset(liveJson.data, liveJson.fileName || window.PRELOADED_NAME, liveJson.updatedAt, true);
+                    return;
+                }
+            } else {
+                // National / Master view: compare IndexedDB upload vs Live JSON vs Embedded
+                let saved = null;
                 try {
-                    const saved = await loadSavedDashboardData();
-                    if (saved && saved.rawData && saved.rawData.length > 0) {
-                        const savedTime = saved.savedAt ? new Date(saved.savedAt).getTime() : 0;
-                        const embeddedTime = window.EMBEDDED_UPDATED_AT ? new Date(window.EMBEDDED_UPDATED_AT).getTime() : 0;
-                        // Use user's uploaded data unless a newer Excel sync was explicitly generated afterward
-                        if (!embeddedTime || isNaN(embeddedTime) || savedTime >= embeddedTime) {
-                            loadDataset(saved.rawData, saved.fileName, saved.savedAt, false);
-                            return;
-                        }
-                    }
+                    saved = await loadSavedDashboardData();
                 } catch(e) {
                     console.warn("Could not retrieve saved data:", e);
+                }
+                const savedTime = (saved && saved.savedAt) ? new Date(saved.savedAt).getTime() : 0;
+                const liveTime = (liveJson && liveJson.updatedAt) ? new Date(liveJson.updatedAt).getTime() : 0;
+                const embeddedTime = window.EMBEDDED_UPDATED_AT ? new Date(window.EMBEDDED_UPDATED_AT).getTime() : 0;
+
+                if (saved && saved.rawData && saved.rawData.length > 0 && savedTime >= liveTime && (!embeddedTime || isNaN(embeddedTime) || savedTime >= embeddedTime)) {
+                    loadDataset(saved.rawData, saved.fileName, saved.savedAt, false);
+                    return;
+                }
+                if (liveJson && liveJson.data && liveJson.data.length > 0 && (!embeddedTime || isNaN(embeddedTime) || liveTime >= embeddedTime)) {
+                    loadDataset(liveJson.data, liveJson.fileName || 'Live Data', liveJson.updatedAt, !!window.PRELOADED_NAME);
+                    return;
                 }
             }
 
